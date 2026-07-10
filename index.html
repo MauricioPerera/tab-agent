@@ -39,6 +39,12 @@
   .foot { color:var(--dim); font-size:.79rem; margin-top:1.4rem; max-width:820px; }
   .foot a { color:var(--acc); }
   .hide { display:none; }
+  .adv-toggle { background:none; border:none; color:var(--acc); font-size:.8rem; cursor:pointer; padding:.3rem 0; }
+  .setupbar { display:flex; align-items:center; gap:.6rem; font-size:.82rem; color:var(--dim); flex-wrap:wrap; }
+  .setupbar button { background:none; border:1px solid var(--border); color:var(--dim); border-radius:6px; padding:.2rem .55rem; font-size:.72rem; cursor:pointer; }
+  .hint { font-size:.76rem; color:var(--dim); margin:.35rem 0 .1rem; }
+  .step details { margin:0; } .step summary { cursor:pointer; list-style:none; }
+  .step summary::-webkit-details-marker { display:none; }
 </style>
 </head>
 <body>
@@ -47,20 +53,20 @@
   <h1>tab-agent</h1>
   <p class="lede" data-i18n="lede__html"></p>
 
-  <div class="panel">
-    <h2 data-i18n="modelH">1 · Model — you own it, its credential is never exposed</h2>
+  <!-- SETUP: solo lo esencial visible; el resto detras de "Advanced" -->
+  <div class="panel" id="setupPanel">
+    <p class="hint" data-i18n="chooseModel">Choose where your model runs — the provider credential is never exposed:</p>
     <div class="tabs">
       <button class="tab on" data-src="webllm" data-i18n="srcWebllm">In this tab (WebGPU)</button>
       <button class="tab" data-src="endpoint" data-i18n="srcEndpoint">My endpoint</button>
       <button class="tab" data-src="proxy" data-i18n="srcProxy">Operator proxy</button>
     </div>
     <div id="src-webllm" class="grid">
-      <div><label data-i18n="lblModel">Model (cached after first load)</label>
-        <select id="webllm-model">
-          <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5-1.5B (fast, ~950MB)</option>
-          <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen2.5-3B (better, ~1.9GB)</option>
-          <option value="Hermes-3-Llama-3.2-3B-q4f16_1-MLC">Hermes-3-Llama-3.2-3B (~1.9GB)</option>
-        </select></div>
+      <div><select id="webllm-model">
+        <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5-1.5B — fast (~950MB, cached)</option>
+        <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen2.5-3B — better (~1.9GB)</option>
+        <option value="Hermes-3-Llama-3.2-3B-q4f16_1-MLC">Hermes-3-Llama-3.2-3B (~1.9GB)</option>
+      </select></div>
     </div>
     <div id="src-endpoint" class="grid hide">
       <div><label>Endpoint</label><input id="ep-url" value="http://localhost:11434/v1"></div>
@@ -71,26 +77,37 @@
       <div><label data-i18n="lblProxyUrl">Proxy URL (Worker holds the secret)</label><input id="px-url" placeholder="https://your-worker.workers.dev/v1"></div>
       <div><label>Model</label><input id="px-model" value="glm-5.2"></div>
     </div>
-  </div>
 
-  <div class="panel">
-    <h2 data-i18n="toolsMemH">2 · Verified tools · 3 · Shared memory</h2>
-    <div class="grid">
-      <div><label data-i18n="lblOrigin">Tools origin (hash-verified)</label><input id="origin" value="https://mauricioperera.github.io"></div>
-      <div><label data-i18n="lblMemRepo">Memory repo (cq-git, owner/name)</label><input id="mem-repo" placeholder="you/knowledge"></div>
-      <div><label data-i18n="lblPat">GitHub PAT — your store, for propose/confirm (optional)</label><input id="mem-pat" type="password" placeholder="read-only without it"></div>
+    <button class="adv-toggle" id="advToggle" data-i18n="advShow">▸ Advanced: tools origin &amp; shared memory</button>
+    <div id="advPanel" class="hide" style="margin-top:.4rem">
+      <div class="grid">
+        <div><label data-i18n="lblOrigin">Tools origin (hash-verified)</label><input id="origin" value="https://mauricioperera.github.io"></div>
+        <div><label data-i18n="lblMemRepo">Memory repo (cq-git, owner/name)</label><input id="mem-repo" placeholder="you/knowledge — optional"></div>
+        <div><label data-i18n="lblPat">GitHub PAT for writes (optional)</label><input id="mem-pat" type="password" placeholder="read-only without it"></div>
+      </div>
     </div>
-    <div class="row"><button class="primary" id="connect" data-i18n="connect">Connect</button> <div id="status" style="flex:1"></div></div>
+
+    <div class="row"><button class="primary" id="connect" data-i18n="connect">Start agent</button> <div id="status" style="flex:1"></div></div>
     <div id="vlog" class="hide" style="margin-top:.5rem"></div>
   </div>
 
+  <!-- barra compacta post-conexion -->
+  <div class="panel setupbar hide" id="setupBar">
+    <span id="pills"></span>
+    <span style="flex:1"></span>
+    <button id="reconfigure" data-i18n="reconfigure">Reconfigure</button>
+  </div>
+
   <div class="panel" id="chatPanel" hidden>
-    <h2><span data-i18n="traceH">Agent trace</span> <span id="pills"></span></h2>
-    <div id="trace"></div>
-    <div class="ask">
+    <div class="ask" style="margin-top:0">
       <input id="q" data-i18n-ph="ask" placeholder="Ask something…">
       <button class="primary" id="run" data-i18n="run">Run</button>
     </div>
+    <details id="traceWrap" class="hide" style="margin-top:.7rem">
+      <summary class="hint" data-i18n="showTrace">▸ Show verification &amp; tool trace</summary>
+      <div id="trace" style="margin-top:.5rem"></div>
+    </details>
+    <div id="traceInline" style="margin-top:.7rem"></div>
   </div>
 
   <p class="foot" data-i18n="foot__html"></p>
@@ -104,38 +121,38 @@ import { makeHostedChat, makeWebLLMChat } from "./lib/model.mjs";
 const I18N = {
   en: {
     "lede__html": 'A personal agent whose entire infrastructure is <strong>static files + your browser</strong>. It has <strong>memory</strong> (the shared <a href="https://github.com/MauricioPerera/cq-git-template">cq-git</a> commons, over the GitHub API), <strong>verified tools</strong> (<a href="https://github.com/MauricioPerera/mcpwasm">mcpwasm-web</a>: hash-pinned, wasm-sandboxed, lock-on-first-use), and a <strong>model you own</strong>. The one invariant: the LLM provider credential is <strong>never exposed</strong> — run the model in-tab (no credential), via your own endpoint (your key, your tab), or through an operator proxy (the secret lives in a Worker).',
-    modelH: "1 · Model — you own it, its credential is never exposed",
+    chooseModel: "Choose where your model runs — the provider credential is never exposed:",
     srcWebllm: "In this tab (WebGPU)", srcEndpoint: "My endpoint", srcProxy: "Operator proxy",
-    lblModel: "Model (cached after first load)", lblKeyTab: "API key (stays in this tab)",
-    lblProxyUrl: "Proxy URL (Worker holds the secret)",
-    toolsMemH: "2 · Verified tools · 3 · Shared memory",
+    lblKeyTab: "API key (stays in this tab)", lblProxyUrl: "Proxy URL (Worker holds the secret)",
     lblOrigin: "Tools origin (hash-verified)", lblMemRepo: "Memory repo (cq-git, owner/name)",
-    lblPat: "GitHub PAT — your store, for propose/confirm (optional)",
-    connect: "Connect", traceH: "Agent trace", ask: "Ask something…", run: "Run",
+    lblPat: "GitHub PAT for writes (optional)",
+    advShow: "▸ Advanced: tools origin & shared memory", advHide: "▾ Advanced: tools origin & shared memory",
+    reconfigure: "Reconfigure", showTrace: "▸ Show verification & tool trace",
+    connect: "Start agent", ask: "Ask something…", run: "Run",
     "foot__html": 'Try: <em>"Which publisher serves a payments demo? Search the registry."</em> · <em>"What have we learned about Windows shell quirks?"</em> (queries your memory) — Memory writes go through a <strong>pull request</strong>: you approve on GitHub. A fine-grained PAT scoped to that one repo is your credential to your store; the model provider never sees it. WebGPU is required for the in-tab model (Chrome/Edge). Everything else needs nothing installed.'
   },
   es: {
     "lede__html": 'Un agente personal cuya infraestructura completa es <strong>archivos estáticos + tu navegador</strong>. Tiene <strong>memoria</strong> (el commons compartido <a href="https://github.com/MauricioPerera/cq-git-template">cq-git</a>, vía la API de GitHub), <strong>tools verificadas</strong> (<a href="https://github.com/MauricioPerera/mcpwasm">mcpwasm-web</a>: fijadas por hash, en sandbox wasm, lock al primer uso) y un <strong>modelo que es tuyo</strong>. El invariante: la credencial del proveedor de LLM <strong>nunca se expone</strong> — corré el modelo en la pestaña (sin credencial), por tu propio endpoint (tu key, tu pestaña), o por un proxy de operador (el secreto vive en un Worker).',
-    modelH: "1 · Modelo — es tuyo, su credencial nunca se expone",
+    chooseModel: "Elegí dónde corre tu modelo — la credencial del proveedor nunca se expone:",
     srcWebllm: "En esta pestaña (WebGPU)", srcEndpoint: "Mi endpoint", srcProxy: "Proxy de operador",
-    lblModel: "Modelo (cacheado tras la primera carga)", lblKeyTab: "API key (queda en esta pestaña)",
-    lblProxyUrl: "URL del proxy (el Worker guarda el secreto)",
-    toolsMemH: "2 · Tools verificadas · 3 · Memoria compartida",
+    lblKeyTab: "API key (queda en esta pestaña)", lblProxyUrl: "URL del proxy (el Worker guarda el secreto)",
     lblOrigin: "Origin de tools (verificado por hash)", lblMemRepo: "Repo de memoria (cq-git, owner/name)",
-    lblPat: "PAT de GitHub — tu store, para propose/confirm (opcional)",
-    connect: "Conectar", traceH: "Traza del agente", ask: "Pedí algo…", run: "Correr",
+    lblPat: "PAT de GitHub para escrituras (opcional)",
+    advShow: "▸ Avanzado: origin de tools y memoria compartida", advHide: "▾ Avanzado: origin de tools y memoria compartida",
+    reconfigure: "Reconfigurar", showTrace: "▸ Ver verificación y traza de tools",
+    connect: "Iniciar agente", ask: "Pedí algo…", run: "Correr",
     "foot__html": 'Probá: <em>"¿Qué publicador sirve una demo de pagos? Buscá en el registro."</em> · <em>"¿Qué aprendimos sobre los quirks de shell en Windows?"</em> (consulta tu memoria) — Las escrituras de memoria van por un <strong>pull request</strong>: aprobás en GitHub. Un PAT fine-grained con scope a ese repo es tu credencial hacia tu store; el proveedor del modelo nunca la ve. El modelo en la pestaña requiere WebGPU (Chrome/Edge). Lo demás no necesita instalar nada.'
   },
   pt: {
     "lede__html": 'Um agente pessoal cuja infraestrutura completa é <strong>arquivos estáticos + seu navegador</strong>. Tem <strong>memória</strong> (o commons compartilhado <a href="https://github.com/MauricioPerera/cq-git-template">cq-git</a>, via API do GitHub), <strong>tools verificadas</strong> (<a href="https://github.com/MauricioPerera/mcpwasm">mcpwasm-web</a>: fixadas por hash, em sandbox wasm, lock no primeiro uso) e um <strong>modelo que é seu</strong>. O invariante: a credencial do provedor de LLM <strong>nunca é exposta</strong> — rode o modelo na aba (sem credencial), pelo seu endpoint (sua key, sua aba), ou por um proxy de operador (o segredo vive num Worker).',
-    modelH: "1 · Modelo — é seu, a credencial nunca é exposta",
+    chooseModel: "Escolha onde seu modelo roda — a credencial do provedor nunca é exposta:",
     srcWebllm: "Nesta aba (WebGPU)", srcEndpoint: "Meu endpoint", srcProxy: "Proxy de operador",
-    lblModel: "Modelo (em cache após a primeira carga)", lblKeyTab: "API key (fica nesta aba)",
-    lblProxyUrl: "URL do proxy (o Worker guarda o segredo)",
-    toolsMemH: "2 · Tools verificadas · 3 · Memória compartilhada",
+    lblKeyTab: "API key (fica nesta aba)", lblProxyUrl: "URL do proxy (o Worker guarda o segredo)",
     lblOrigin: "Origin de tools (verificado por hash)", lblMemRepo: "Repo de memória (cq-git, owner/name)",
-    lblPat: "PAT do GitHub — seu store, para propose/confirm (opcional)",
-    connect: "Conectar", traceH: "Traço do agente", ask: "Peça algo…", run: "Rodar",
+    lblPat: "PAT do GitHub para escritas (opcional)",
+    advShow: "▸ Avançado: origin de tools e memória compartilhada", advHide: "▾ Avançado: origin de tools e memória compartilhada",
+    reconfigure: "Reconfigurar", showTrace: "▸ Ver verificação e traço de tools",
+    connect: "Iniciar agente", ask: "Peça algo…", run: "Rodar",
     "foot__html": 'Tente: <em>"Qual publicador serve uma demo de pagamentos? Pesquise no registro."</em> · <em>"O que aprendemos sobre quirks de shell no Windows?"</em> (consulta sua memória) — Escritas de memória vão por um <strong>pull request</strong>: você aprova no GitHub. Um PAT fine-grained com escopo nesse repo é sua credencial para seu store; o provedor do modelo nunca a vê. O modelo na aba requer WebGPU (Chrome/Edge). O resto não precisa instalar nada.'
   }
 };
@@ -166,10 +183,37 @@ for (const [id, k] of [["mem-repo", "ta-repo"], ["origin", "ta-origin"], ["ep-ur
 }
 const savePat = () => { if ($("mem-pat").value) sessionStorage.setItem("ta-pat", $("mem-pat").value); };
 
+// divulgacion progresiva: Advanced oculto por defecto
+$("advToggle").addEventListener("click", () => {
+  const hidden = $("advPanel").classList.toggle("hide");
+  $("advToggle").textContent = t(hidden ? "advShow" : "advHide");
+});
+// Reconfigure: volver a mostrar el setup
+$("reconfigure").addEventListener("click", () => {
+  $("setupPanel").classList.remove("hide");
+  $("setupBar").classList.add("hide");
+});
+
 let chat = null, skills = null, memory = null, shaByTool = {};
+let stepCount = 0;
 function status(m) { $("status").textContent = m; }
 function vlog(m) { $("vlog").classList.remove("hide"); $("vlog").textContent += m + "\n"; $("vlog").scrollTop = 1e9; }
-function step(cls, html) { const d = document.createElement("div"); d.className = "step " + cls; d.innerHTML = html; $("trace").appendChild(d); $("trace").scrollTop = 1e9; return d; }
+// Los primeros pasos van inline; a partir del 4º se colapsan en <details> para
+// no inundar la pantalla (la verificacion sigue disponible, no oculta).
+function step(cls, html) {
+  const d = document.createElement("div");
+  d.className = "step " + cls;
+  d.innerHTML = html;
+  if (cls === "user" || cls === "answer" || stepCount < 3) {
+    $("traceInline").appendChild(d);
+  } else {
+    $("traceWrap").classList.remove("hide");
+    $("trace").appendChild(d);
+  }
+  if (cls === "tool" || cls === "mem") stepCount++;
+  document.scrollingElement.scrollTop = 1e9;
+  return d;
+}
 
 $("connect").addEventListener("click", async () => {
   $("connect").disabled = true; $("vlog").textContent = "";
@@ -193,9 +237,12 @@ $("connect").addEventListener("click", async () => {
     else if (SRC === "endpoint") chat = makeHostedChat({ endpoint: $("ep-url").value.trim(), model: $("ep-model").value.trim(), apiKey: $("ep-key").value.trim() });
     else chat = makeHostedChat({ endpoint: $("px-url").value.trim(), model: $("px-model").value.trim(), apiKey: "" });
 
-    $("pills").innerHTML = `<span class="pill">${skills.tools.length} tools</span>` + (memory ? `<span class="pill">memory${memory.token ? "" : " (read-only)"}</span>` : "");
-    status("ready.");
+    $("pills").innerHTML = `<span class="pill">${skills.tools.length} verified tools</span>` + (memory ? `<span class="pill">memory${memory.token ? "" : " · read-only"}</span>` : "") + `<span class="pill">${SRC === "webllm" ? "in-tab model" : SRC === "proxy" ? "proxy" : "your endpoint"}</span>`;
+    // colapsar el setup: el chat toma el protagonismo
+    $("setupPanel").classList.add("hide");
+    $("setupBar").classList.remove("hide");
     $("chatPanel").hidden = false;
+    $("q").focus();
   } catch (e) { status("ERROR: " + (e.message || e)); }
   finally { $("connect").disabled = false; }
 });
@@ -222,6 +269,7 @@ Ground every answer in tool/memory results and say where they came from. Be conc
 $("run").addEventListener("click", async () => {
   const q = $("q").value.trim(); if (!q || !chat) return;
   $("run").disabled = true; $("q").value = "";
+  stepCount = 0;
   step("user", "<b>&gt; " + esc(q) + "</b>");
   const messages = [{ role: "system", content: SYS }, { role: "user", content: q }];
   try {
